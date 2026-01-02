@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title></title>
+  <style>
+    :root{
+      --bg0:#05060a;
+      --bg1:#0a0f18;
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.62);
+      --muted2: rgba(255,255,255,0.42);
+      --glass: rgba(18, 20, 28, 0.62);
+      --stroke: rgba(255,255,255,0.12);
+      --shadow: 0 22px 62px rgba(0,0,0,0.62);
+      --shadow2: 0 10px 26px rgba(0,0,0,0.40);
+      --radius: 26px;
+      --ease: cubic-bezier(.2,.9,.2,1);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1000px 650px at 50% 18%, rgba(160,180,255,0.16), transparent 55%),
+        radial-gradient(900px 600px at 75% 75%, rgba(255,140,220,0.10), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* Background image (save your image as bg.png next to index.html) */
+    .bgImg{
+      position:fixed; inset:0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.90)),
+        url("bg.png") center/cover no-repeat;
+      pointer-events:none;
+      filter:saturate(0.92) contrast(1.06);
+      z-index:0;
+    }
+
+    .vignette{
+      position:fixed; inset:0;
+      pointer-events:none;
+      background: radial-gradient(850px 480px at 50% 25%, transparent 0%, rgba(0,0,0,0.56) 62%, rgba(0,0,0,0.88) 100%);
+      mix-blend-mode:multiply;
+      z-index:1;
+    }
+
+    .grain{
+      position:fixed; inset:-40%;
+      pointer-events:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+      opacity:.10;
+      transform: rotate(10deg);
+      z-index:2;
+    }
+
+    /* ====== LOGIN SCREEN (page 1) ====== */
+    .loginScreen{
+      position:fixed; inset:0;
+      display:grid;
+      place-items:center;
+      padding:18px;
+      z-index:9999;              /* ALWAYS on top */
+      pointer-events:auto;       /* can click */
+    }
+    .loginCard{
+      width:min(420px, 92vw);
+      border-radius: 24px;
+      background: rgba(14, 16, 24, 0.62);
+      border:1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .loginCard::before{
+      content:"";
+      position:absolute; inset:-40% -20% auto -20%;
+      height:220px;
+      background: radial-gradient(closest-side, rgba(190,210,255,0.18), transparent 70%);
+      pointer-events:none;
+    }
+    .userRow{
+      position:relative;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .pfp{
+      width:44px; height:44px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .pfp img{width:100%; height:100%; object-fit:cover; display:block}
+    .username{
+      position:relative;
+      font-weight:760;
+      letter-spacing:.25px;
+      font-size:16px;
+    }
+    .loginSub{
+      position:relative;
+      margin:0 0 12px;
+      font-size:12.5px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+
+    .row{
+      position:relative;
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .input{
+      flex:1;
+      height:44px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 0 12px;
+      outline:none;
+    }
+    .input::placeholder{color: rgba(255,255,255,0.40)}
+    .btn{
+      height:44px;
+      padding:0 14px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      cursor:pointer;
+      font-weight:650;
+      transition: transform .14s ease, background .14s ease, border-color .14s ease;
+    }
+    .btn:hover{transform: translateY(-1px); background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.18);}
+    .btn:active{transform: translateY(0px) scale(0.99);}
+    .err{
+      margin-top:10px;
+      font-size:12.5px;
+      color: rgba(255,170,210,0.92);
+      display:none;
+      position:relative;
+    }
+
+    /* ====== MAIN SCREEN (page 2) ====== */
+    .mainScreen{
+      position:relative;
+      min-height:100%;
+      z-index:3;
+      display:none; /* hidden until unlocked */
+    }
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px 14px;
+    }
+    .shell{
+      width:min(560px, 94vw);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.03));
+      border:1px solid rgba(255,255,255,0.10);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .topGlow{
+      position:absolute; inset:-35% -20% auto -20%;
+      height:240px;
+      background: radial-gradient(closest-side, rgba(190,210,255,0.18), transparent 70%);
+      pointer-events:none;
+    }
+    .lace{
+      position:absolute;
+      top:0; right:0;
+      width:22px; height:100%;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03)),
+        repeating-linear-gradient(
+          180deg,
+          rgba(255,255,255,0.12) 0px,
+          rgba(255,255,255,0.12) 3px,
+          rgba(255,255,255,0.00) 3px,
+          rgba(255,255,255,0.00) 10px
+        );
+      opacity:.55;
+      pointer-events:none;
+    }
+
+    /* minimal top bar (no name) */
+    .miniTop{
+      padding:14px 14px 10px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .miniPill{
+      font-size:12px;
+      color: rgba(255,255,255,0.75);
+      padding:7px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.10);
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .controls{
+      display:flex; gap:8px; align-items:center;
+    }
+    .smallBtn{
+      width:40px; height:40px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.05);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      transition: transform .14s ease, background .14s ease, border-color .14s ease;
+      user-select:none;
+    }
+    .smallBtn:hover{transform: translateY(-2px); background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.18);}
+    .smallBtn:active{transform: translateY(0px) scale(0.98);}
+
+    /* Player */
+    .player{
+      margin: 0 14px 12px;
+      padding:12px 12px;
+      border-radius:18px;
+      background: rgba(10, 12, 18, 0.40);
+      border: 1px solid rgba(255,255,255,0.10);
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .trackArt{
+      width:42px; height:42px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.06);
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .trackArt img{width:100%; height:100%; object-fit:cover; display:block}
+    .trackMeta{min-width:0; flex:1}
+    .trackTitle{font-weight:650; font-size:13px; color:rgba(255,255,255,0.88)}
+    .timeRow{
+      margin-top:6px;
+      display:flex; align-items:center; gap:10px;
+      color:var(--muted2);
+      font-size:12px;
+    }
+    .bar{
+      height:8px;
+      flex:1;
+      border-radius:999px;
+      background: rgba(255,255,255,0.08);
+      border:1px solid rgba(255,255,255,0.08);
+      overflow:hidden;
+      cursor:pointer;
+      position:relative;
+    }
+    .bar > i{
+      display:block;
+      height:100%;
+      width:0%;
+      background: rgba(255,255,255,0.40);
+    }
+
+    /* Stack */
+    .albumWrap{ padding: 6px 14px 18px; }
+    .hint{
+      margin: 0 0 10px;
+      color: var(--muted2);
+      font-size: 12px;
+      letter-spacing: .2px;
+      display:flex; align-items:center; gap:8px;
+    }
+    .hint .spark{
+      width:18px; height:18px;
+      border-radius:8px;
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(255,255,255,0.10);
+      display:grid; place-items:center;
+    }
+    .stack{
+      position:relative;
+      width:100%;
+      aspect-ratio: 4 / 5;
+      max-height: 520px;
+      min-height: 360px;
+      margin: 0 auto;
+      user-select:none;
+      touch-action: manipulation;
+    }
+    .card{
+      position:absolute;
+      inset:0;
+      border-radius: 22px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      box-shadow: var(--shadow2);
+      transform-origin: 60% 80%;
+      transition: transform 520ms var(--ease), filter 520ms var(--ease), opacity 520ms var(--ease);
+      will-change: transform, opacity;
+    }
+    .card img{
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      display:block;
+      filter: saturate(0.96) contrast(1.04);
+    }
+    .card::after{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(600px 240px at 30% 20%, rgba(255,255,255,0.10), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.20));
+      pointer-events:none;
+    }
+    .card.top{ cursor:pointer; }
+    @media (hover:hover){
+      .card.top:hover{ transform: translateY(-4px) rotate(0.2deg) scale(1.01) !important; }
+    }
+
+    /* tiny toast */
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:16px;
+      transform: translateX(-50%);
+      background: rgba(10, 12, 18, 0.58);
+      border:1px solid rgba(255,255,255,0.10);
+      color: rgba(255,255,255,0.85);
+      padding:10px 12px;
+      border-radius: 14px;
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size:12.5px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .25s ease, transform .25s ease;
+      z-index:99999;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bgImg" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- PAGE 1: LOGIN ONLY -->
+  <section class="loginScreen" id="loginScreen">
+    <div class="loginCard">
+      <div class="userRow">
+        <div class="pfp"><img id="loginPfp" alt=""></div>
+        <div class="username">gfurry22</div>
+      </div>
+      <p class="loginSub">enter password to unlock</p>
+      <div class="row">
+        <input class="input" id="pass" type="password" placeholder="password…" autocomplete="off" />
+        <button class="btn" id="enterBtn">unlock</button>
+      </div>
+      <div class="err" id="err">wrong password</div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: GALLERY -->
+  <section class="mainScreen" id="mainScreen">
+    <div class="wrap">
+      <main class="shell">
+        <div class="topGlow"></div>
+        <div class="lace"></div>
+
+        <div class="miniTop">
+          <div class="miniPill">✦ gallery</div>
+          <div class="controls">
+            <button class="smallBtn" id="muteBtn" title="Mute / Unmute" aria-label="Mute / Unmute">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="rgba(255,255,255,.85)" stroke-width="1.6" stroke-linejoin="round"/>
+                <path id="soundWaves" d="M16 9.5c.9.9.9 4.1 0 5M18.5 7c2 2 2 8 0 10" stroke="rgba(255,255,255,.7)" stroke-width="1.6" stroke-linecap="round"/>
+                <path id="muteX" d="M16.2 8.2l5.6 5.6M21.8 8.2l-5.6 5.6" stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linecap="round" style="display:none"/>
+              </svg>
+            </button>
+            <button class="smallBtn" id="pauseBtn" title="Play / Pause" aria-label="Play / Pause">
+              <svg id="pauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M8 6v12M16 6v12" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" style="display:none">
+                <path d="M9 7l10 5-10 5V7z" fill="rgba(255,255,255,.85)"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="player">
+          <div class="trackArt"><img id="trackArt" alt=""></div>
+          <div class="trackMeta">
+            <div class="trackTitle">pointless</div>
+            <div class="timeRow">
+              <span id="tNow">0:00</span>
+              <div class="bar" id="bar" title="Seek"><i id="barFill"></i></div>
+              <span id="tEnd">0:00</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="albumWrap">
+          <p class="hint"><span class="spark">✦</span>click the top card to shuffle the stack</p>
+          <div class="stack" id="stack"></div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <div class="toast" id="toast">loaded</div>
+
+  <!-- audio next to index.html -->
+  <audio id="audio" preload="auto" src="gooning%20music.mp3"></audio>
+
+  <script>
+    /********************
+     * FILES (yours)
+     ********************/
+const IMAGES = [
+  "G9kKOs0aMAUrTRb.jpg",
+  "G8H5f53a8AABNQR.jpg",
+  "G8NVt62aMAEp_vO.jpg",
+  "G9EVcrUWIAATuqM.jpg",
+  "G9Z7VhsaQAAR--M.jpg",
+  "G9l-WhzbAAAkL5t.jpg",
+];
+
+    // SHA-256("furry123321")
+    const PASSWORD_SHA256_HEX = "0ef8e04950b2ba734776b67a534aec110ba890d1fb9dbe3ddf5a2345c4f9ec4c";
+
+    /********************
+     * ELEMENTS
+     ********************/
+    const loginScreen = document.getElementById("loginScreen");
+    const mainScreen  = document.getElementById("mainScreen");
+    const loginPfp    = document.getElementById("loginPfp");
+    const pass        = document.getElementById("pass");
+    const enterBtn    = document.getElementById("enterBtn");
+    const err         = document.getElementById("err");
+
+    const stackEl     = document.getElementById("stack");
+    const toast       = document.getElementById("toast");
+
+    const audio       = document.getElementById("audio");
+    const pauseBtn    = document.getElementById("pauseBtn");
+    const muteBtn     = document.getElementById("muteBtn");
+    const playIcon    = document.getElementById("playIcon");
+    const pauseIcon   = document.getElementById("pauseIcon");
+    const soundWaves  = document.getElementById("soundWaves");
+    const muteX       = document.getElementById("muteX");
+
+    const trackArt    = document.getElementById("trackArt");
+    const bar         = document.getElementById("bar");
+    const barFill     = document.getElementById("barFill");
+    const tNow        = document.getElementById("tNow");
+    const tEnd        = document.getElementById("tEnd");
+
+    /********************
+     * HELPERS
+     ********************/
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(()=>toast.classList.remove("show"), 1100);
+    }
+
+    function fmtTime(sec){
+      if (!isFinite(sec)) return "0:00";
+      sec = Math.max(0, sec|0);
+      const m = Math.floor(sec/60);
+      const s = sec%60;
+      return `${m}:${String(s).padStart(2,"0")}`;
+    }
+
+    async function sha256Hex(str){
+      const data = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+
+    function preloadImages(urls){
+      urls.forEach(u => { const i = new Image(); i.src = u; });
+    }
+
+    /********************
+     * STACK
+     ********************/
+    let order = [...IMAGES];
+    let animating = false;
+
+    function buildStack(){
+      stackEl.innerHTML = "";
+      order.slice().reverse().forEach(src=>{
+        const card = document.createElement("div");
+        card.className = "card";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        card.appendChild(img);
+        stackEl.appendChild(card);
+      });
+      layoutStack();
+      attachTopHandler();
+    }
+
+    function layoutStack(){
+      const cards = [...stackEl.querySelectorAll(".card")];
+      cards.forEach((card, i)=>{
+        const depth = cards.length - 1 - i; // 0 top
+        const scale = 1 - depth * 0.035;
+        const y = depth * 10;
+        const rot = depth * -0.25;
+        const blur = depth * 0.4;
+        card.style.zIndex = String(100 - depth);
+        card.style.opacity = String(1 - depth * 0.03);
+        card.style.filter = `blur(${blur}px)`;
+        card.style.transform = `translateY(${y}px) rotate(${rot}deg) scale(${scale})`;
+      });
+      cards.forEach(c=>c.classList.remove("top"));
+      const top = cards[cards.length - 1];
+      if (top) top.classList.add("top");
+    }
+
+    function attachTopHandler(){
+      const cards = [...stackEl.querySelectorAll(".card")];
+      const top = cards[cards.length - 1];
+      if (!top) return;
+
+      top.onclick = ()=>{
+        if (animating) return;
+        animating = true;
+
+        top.style.transform = "translate(22px, -26px) rotate(6deg) scale(1.03)";
+        top.style.opacity = "0.92";
+        top.style.filter = "blur(0px)";
+
+        setTimeout(()=>{
+          order.push(order.shift());
+          buildStack();
+          animating = false;
+        }, 520);
+      };
+    }
+
+    // swipe on mobile
+    let startX=null, startY=null;
+    stackEl.addEventListener("touchstart",(e)=>{
+      const t=e.touches[0];
+      startX=t.clientX; startY=t.clientY;
+    },{passive:true});
+    stackEl.addEventListener("touchend",(e)=>{
+      if(startX==null) return;
+      const t=e.changedTouches[0];
+      const dx=t.clientX-startX;
+      const dy=t.clientY-startY;
+      startX=startY=null;
+      if(Math.abs(dx)>50 && Math.abs(dy)<60){
+        const top=stackEl.querySelector(".card.top");
+        if(top) top.click();
+      }
+    },{passive:true});
+
+    /********************
+     * AUDIO
+     ********************/
+    function updatePlayUI(){
+      const playing = !audio.paused;
+      playIcon.style.display = playing ? "none" : "block";
+      pauseIcon.style.display = playing ? "block" : "none";
+    }
+    function updateMuteUI(){
+      const muted = audio.muted || audio.volume === 0;
+      soundWaves.style.display = muted ? "none" : "block";
+      muteX.style.display = muted ? "block" : "none";
+    }
+
+    pauseBtn.addEventListener("click", async ()=>{
+      try{
+        if(audio.paused) await audio.play();
+        else audio.pause();
+      }catch(e){
+        showToast("tap again");
+      }
+      updatePlayUI();
+    });
+
+    muteBtn.addEventListener("click", ()=>{
+      audio.muted = !audio.muted;
+      updateMuteUI();
+    });
+
+    audio.addEventListener("timeupdate", ()=>{
+      const p = audio.duration ? (audio.currentTime/audio.duration) : 0;
+      barFill.style.width = `${Math.min(1,Math.max(0,p))*100}%`;
+      tNow.textContent = fmtTime(audio.currentTime);
+    });
+
+    audio.addEventListener("loadedmetadata", ()=>{
+      tEnd.textContent = fmtTime(audio.duration);
+    });
+
+    bar.addEventListener("click",(e)=>{
+      const r=bar.getBoundingClientRect();
+      const pct=(e.clientX-r.left)/r.width;
+      if(audio.duration) audio.currentTime = Math.max(0, Math.min(audio.duration, audio.duration*pct));
+    });
+
+    /********************
+     * LOGIN
+     ********************/
+    async function unlock(){
+      err.style.display = "none";
+      const typed = pass.value || "";
+      const hashed = await sha256Hex(typed);
+
+      if(hashed === PASSWORD_SHA256_HEX){
+        // swap pages
+        loginScreen.style.display = "none";
+        mainScreen.style.display = "block";
+        showToast("unlocked");
+
+        // start music (login click counts as user gesture)
+        try{ await audio.play(); }catch(e){}
+        updatePlayUI();
+        updateMuteUI();
+
+      }else{
+        err.style.display = "block";
+        pass.value = "";
+        pass.focus();
+      }
+    }
+
+    enterBtn.addEventListener("click", unlock);
+    pass.addEventListener("keydown",(e)=>{ if(e.key==="Enter") unlock(); });
+
+    /********************
+     * INIT
+     ********************/
+    preloadImages(IMAGES);
+    loginPfp.src = IMAGES[0];
+    trackArt.src = IMAGES[1] || IMAGES[0];
+
+    buildStack();
+    updatePlayUI();
+    updateMuteUI();
+
+    // focus password immediately
+    setTimeout(()=>pass.focus(), 50);
+  </script>
+</body>
+</html>
